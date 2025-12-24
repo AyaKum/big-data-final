@@ -1,0 +1,14 @@
+.env
+__pycache__/
+*.pyc
+
+# Airflow
+airflow.db
+logs/
+
+# dbt
+dbt/target/
+dbt/logs/
+
+# Docker
+.pgdata/

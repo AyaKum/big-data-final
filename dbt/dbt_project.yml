@@ -1,0 +1,9 @@
+name: opensky_dbt
+version: 1.0
+profile: opensky_dbt
+models:
+  opensky_dbt:
+    staging:
+      +schema: staging
+    mart:
+      +schema: mart

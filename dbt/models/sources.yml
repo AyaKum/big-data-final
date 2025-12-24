@@ -1,0 +1,34 @@
+# version: 2
+
+# sources:
+#   - name: raw
+#     schema: raw
+#     tables:
+#       - name: aircraft
+#         columns:
+#           - name: icao24
+#             tests:
+#               - not_null
+#               - unique
+
+#       - name: state_vectors
+#         columns:
+#           - name: icao24
+#             tests:
+#               - not_null
+#           - name: last_contact
+#             tests:
+#               - not_null
+#         tests:
+#           - relationships:
+#               to: source('raw', 'aircraft')
+#               field: icao24
+
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: aircraft
+      - name: state_vectors
