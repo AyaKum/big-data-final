@@ -6,11 +6,15 @@ import psycopg2
 
 OPENSKY_URL = "https://opensky-network.org/api/states/all"
 
+
 def ingest_opensky():
-    # 1) Fetch
     resp = requests.get(OPENSKY_URL, timeout=30)
     resp.raise_for_status()
     payload = resp.json()
+
+    snapshot_date = datetime.utcnow().date()
+    ingestion_time = payload.get("time")
+    states = payload.get("states") or []
 
     # 2) Connect Postgres
     conn = psycopg2.connect(
@@ -22,7 +26,6 @@ def ingest_opensky():
     )
     cur = conn.cursor()
 
-    # 3) Create schemas/tables
     cur.execute("""
         CREATE SCHEMA IF NOT EXISTS raw;
 
@@ -41,20 +44,12 @@ def ingest_opensky():
             time_position BIGINT,
             last_contact BIGINT,
             ingestion_time BIGINT,
-            PRIMARY KEY (icao24, last_contact)
+            snapshot_date DATE,
+            PRIMARY KEY (icao24, last_contact, snapshot_date)
         );
     """)
 
-    # 4) Idempotent full reload
-    cur.execute("TRUNCATE TABLE raw.state_vectors;")
-    cur.execute("TRUNCATE TABLE raw.aircraft;")
-
-    ingestion_time = payload.get("time")
-    states = payload.get("states") or []
-
-    # 5) Load
     for s in states:
-        # OpenSky "states" format is fixed order list
         icao24 = s[0]
         callsign = (s[1] or "").strip()
         origin_country = s[2]
@@ -71,24 +66,26 @@ def ingest_opensky():
         cur.execute("""
             INSERT INTO raw.aircraft (icao24, origin_country)
             VALUES (%s, %s)
-            ON CONFLICT (icao24) DO UPDATE SET origin_country = EXCLUDED.origin_country
+            ON CONFLICT (icao24)
+            DO UPDATE SET origin_country = EXCLUDED.origin_country
         """, (icao24, origin_country))
 
         cur.execute("""
             INSERT INTO raw.state_vectors (
                 icao24, callsign, longitude, latitude, baro_altitude, velocity,
-                time_position, last_contact, ingestion_time
+                time_position, last_contact, ingestion_time, snapshot_date
             )
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
-            ON CONFLICT (icao24, last_contact) DO NOTHING
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+            ON CONFLICT (icao24, last_contact, snapshot_date) DO NOTHING
         """, (
             icao24, callsign, longitude, latitude, baro_altitude, velocity,
-            time_position, last_contact, ingestion_time
+            time_position, last_contact, ingestion_time, snapshot_date
         ))
 
     conn.commit()
     cur.close()
     conn.close()
+
 
 with DAG(
     dag_id="opensky_ingestion",

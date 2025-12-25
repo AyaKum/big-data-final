@@ -9,7 +9,8 @@ with base as (
     time_position::bigint as time_position,
     last_contact::bigint as last_contact,
     to_timestamp(last_contact) as last_contact_ts,
-    ingestion_time::bigint as ingestion_time
+    ingestion_time::bigint as ingestion_time,
+    snapshot_date::date as snapshot_date
   from {{ source('raw', 'state_vectors') }}
 ),
 dedup as (
@@ -17,7 +18,10 @@ dedup as (
   from (
     select
       *,
-      row_number() over (partition by icao24, last_contact order by ingestion_time desc) as rn
+      row_number() over (
+        partition by icao24, last_contact, snapshot_date
+        order by ingestion_time desc
+      ) as rn
     from base
   ) t
   where rn = 1

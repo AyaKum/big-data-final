@@ -1,0 +1,9 @@
+version: 2
+
+models:
+  - name: stg_aircraft
+    columns:
+      - name: icao24
+        tests:
+          - not_null
+          - unique

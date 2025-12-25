@@ -1,0 +1,11 @@
+version: 2
+
+models:
+  - name: stg_state_vectors
+    columns:
+      - name: icao24
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_aircraft')
+              field: icao24

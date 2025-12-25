@@ -31,4 +31,9 @@ sources:
     schema: raw
     tables:
       - name: aircraft
+        columns:
+        - name: icao24
+          tests:
+            - not_null
+            - unique
       - name: state_vectors
